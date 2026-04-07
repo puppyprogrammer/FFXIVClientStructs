@@ -1,0 +1,82 @@
+name: Upstream sync
+# Daily check for new commits in aers/FFXIVClientStructs.
+# We have no patches here so this is purely a freshness mirror.
+# Still NEVER auto-merges — game patches break sigs and you want to know first.
+
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git
+        run: |
+          git config user.name  "ffxivplugins-bot"
+          git config user.email "bot@ffxivplugins.commslink.net"
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/aers/FFXIVClientStructs.git
+          git fetch upstream main
+
+      - name: Check for new commits
+        id: check
+        run: |
+          ours=$(git rev-parse HEAD)
+          theirs=$(git rev-parse upstream/main)
+          echo "theirs=$theirs" >> $GITHUB_OUTPUT
+          if git merge-base --is-ancestor "$theirs" "$ours"; then
+            echo "up_to_date=true" >> $GITHUB_OUTPUT
+          else
+            echo "up_to_date=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create merge branch
+        if: steps.check.outputs.up_to_date == 'false'
+        id: branch
+        run: |
+          DATE=$(date -u +%Y-%m-%d)
+          BRANCH="merge/upstream-$DATE"
+          echo "branch=$BRANCH" >> $GITHUB_OUTPUT
+          git checkout -B "$BRANCH"
+          if git merge upstream/main --no-edit; then
+            echo "conflict=false" >> $GITHUB_OUTPUT
+          else
+            echo "conflict=true" >> $GITHUB_OUTPUT
+            git merge --abort || true
+            git checkout -B "$BRANCH" upstream/main
+          fi
+          git push --force origin "$BRANCH"
+
+      - name: Open PR
+        if: steps.check.outputs.up_to_date == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="${{ steps.branch.outputs.branch }}"
+          CONFLICT="${{ steps.branch.outputs.conflict }}"
+          LABELS="upstream-sync"
+          BODY="Automated daily sync from \`aers/FFXIVClientStructs@${{ steps.check.outputs.theirs }}\`."
+          BODY="$BODY"$'\n\n'"**Review required.** Sigs may have changed for a new game patch."
+          if [ "$CONFLICT" = "true" ]; then
+            LABELS="$LABELS,has-conflicts"
+            BODY="$BODY"$'\n\n'":warning: **Merge conflict** — branch was reset to upstream/main."
+          fi
+          gh pr create \
+            --title "Upstream sync $(date -u +%Y-%m-%d)" \
+            --body "$BODY" \
+            --base main \
+            --head "$BRANCH" \
+            --label "$LABELS" || echo "PR may already exist"
