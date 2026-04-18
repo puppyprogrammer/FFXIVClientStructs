@@ -21,38 +21,40 @@ public unsafe partial struct SoundManager {
     [StaticAddress("48 89 35 ?? ?? ?? ?? 48 83 C4 20", 3, isPointer: true)]
     public static partial SoundManager* Instance();
 
-    [FieldOffset(0x0031)] public bool Disabled;
-    [FieldOffset(0x0034)] public float MasterVolume;
-    [FieldOffset(0x0038)] public float ActiveVolume;
-    [FieldOffset(0x003C), FixedSizeArray] internal FixedSizeArray19<float> _volume;
-    [FieldOffset(0x0088), FixedSizeArray] internal FixedSizeArray19<float> _unkVolume2; // All are 1.0f
-    [FieldOffset(0x00D4), FixedSizeArray] internal FixedSizeArray19<float> _unkVolume3; // All are 1.0f
-    [FieldOffset(0x0120), FixedSizeArray] internal FixedSizeArray19<float> _unkVolume4; // All are 1.0f
-    [FieldOffset(0x016C), FixedSizeArray] internal FixedSizeArray19<bool> _channelMuted;
-    [FieldOffset(0x017F), FixedSizeArray] internal FixedSizeArray19<bool> _channelAlwaysOn;
+    [FieldOffset(0x31)] public bool Disabled;
+    [FieldOffset(0x34)] public float MasterVolume;
+    [FieldOffset(0x38)] public float ActiveVolume;
+    [FieldOffset(0x3C), FixedSizeArray] internal FixedSizeArray19<float> _volume;
+    [FieldOffset(0x88), FixedSizeArray] internal FixedSizeArray19<float> _unkVolume2; // All are 1.0f
+    [FieldOffset(0xD4), FixedSizeArray] internal FixedSizeArray19<float> _unkVolume3; // All are 1.0f
+    [FieldOffset(0x120), FixedSizeArray] internal FixedSizeArray19<float> _unkVolume4; // All are 1.0f
+    [FieldOffset(0x16C), FixedSizeArray] internal FixedSizeArray19<bool> _channelMuted;
+    [FieldOffset(0x17F), FixedSizeArray] internal FixedSizeArray19<bool> _channelAlwaysOn;
 
-    [FieldOffset(0x01C9)] public bool MasterEnabled;
-    [FieldOffset(0x01CA)] public bool IsSoundAlways;
-    [FieldOffset(0x01CB)] public bool SoundEnabled;
-    [FieldOffset(0x01CC)] public bool WindowInactive;
+    [FieldOffset(0x1C9)] public bool MasterEnabled;
+    [FieldOffset(0x1CA)] public bool IsSoundAlways;
+    [FieldOffset(0x1CB)] public bool SoundEnabled;
+    [FieldOffset(0x1CC)] public bool WindowInactive;
 
-    [FieldOffset(0x0218)] public SoundDataMemory* SoundDataPool; // This points to +8 bytes into the allocated memory.
-    [FieldOffset(0x0220)] public SoundData* InactiveSoundDataListHead;
-    [FieldOffset(0x0228)] public SoundData* ActiveSoundDataListHead;
+    [FieldOffset(0x218)] public SoundDataMemory* SoundDataPool; // This points to +8 bytes into the allocated memory.
+    [FieldOffset(0x220)] public SoundData* InactiveSoundDataListHead;
+    [FieldOffset(0x228)] public SoundData* ActiveSoundDataListHead;
 
-    [FieldOffset(0x0260)] private int Unk260; // 1 = In Cutscene
+    [FieldOffset(0x260)] private int Unk260; // 1 = In Cutscene
 
-    [FieldOffset(0x02A0)] public nint CriticalSection;
+    [FieldOffset(0x2A0)] public nint CriticalSection;
 
-    [FieldOffset(0x02C8)] public nint EventHandle2;
+    [FieldOffset(0x2C8)] public nint EventHandle2;
+
+    [FieldOffset(0x318)] public SoundData* WeatherSoundData;
 
     // Red: System sounds
     // Green: Sound effects, ambient noises, voices, instruments
     // Blue: Music
-    [FieldOffset(0x0358), FixedSizeArray] internal FixedSizeArray256<float> _FFTRed1;
-    [FieldOffset(0x0758), FixedSizeArray] internal FixedSizeArray256<float> _FFTRed2;
-    [FieldOffset(0x0B58), FixedSizeArray] internal FixedSizeArray256<float> _FFTGreen1;
-    [FieldOffset(0x0F58), FixedSizeArray] internal FixedSizeArray256<float> _FFTGreen2;
+    [FieldOffset(0x358), FixedSizeArray] internal FixedSizeArray256<float> _FFTRed1;
+    [FieldOffset(0x758), FixedSizeArray] internal FixedSizeArray256<float> _FFTRed2;
+    [FieldOffset(0xB58), FixedSizeArray] internal FixedSizeArray256<float> _FFTGreen1;
+    [FieldOffset(0xF58), FixedSizeArray] internal FixedSizeArray256<float> _FFTGreen2;
     [FieldOffset(0x1358), FixedSizeArray] internal FixedSizeArray256<float> _FFTBlue1;
     [FieldOffset(0x1758), FixedSizeArray] internal FixedSizeArray256<float> _FFTBlue2;
 
@@ -181,6 +183,10 @@ public unsafe partial struct SoundManager {
     [MemberFunction("E8 ?? ?? ?? ?? 48 8B CB 48 8B F8 FF 15 ?? ?? ?? ?? EB"), GenerateStringOverloads]
     public partial SoundData* PlayCutsceneVoSound(CStringPointer path); // Cutscene Vo
 
+    /// <remarks> Uses <see cref="WeatherSoundData"/> field. </remarks>
+    [MemberFunction("E8 ?? ?? ?? ?? 48 8D 5F ?? BE ?? ?? ?? ?? ?? ?? ?? 48 85 C9 74 ?? 4C 39 77"), GenerateStringOverloads]
+    public partial void PlayWeatherSound(CStringPointer path, uint fadeDuration);
+
     [GenerateInterop]
     [StructLayout(LayoutKind.Explicit, Size = 256 * 0xD0)]
     public partial struct SoundDataMemory {
@@ -231,17 +237,17 @@ public unsafe partial struct SoundManager {
         /// <remarks>  2 Tracks, 3D </remarks>
         RandomWind = 20,
 
-        [Obsolete("Renamed to Music")] Bgm1 = 1,
-        [Obsolete("Renamed to SE")] Se1 = 2,
-        [Obsolete("Renamed to BG")] Env1 = 5,
-        [Obsolete("Renamed to Foot")] Se2 = 6,
-        [Obsolete("Renamed to PlacedNPC")] Se3 = 7,
-        [Obsolete("Renamed to TimeStretchBGM")] Bgm2 = 8,
-        [Obsolete("Renamed to Zingle")] Bgm3 = 9,
-        [Obsolete("Renamed to BGEnv")] Env2 = 11,
-        [Obsolete("Renamed to Walla")] Env3 = 12,
-        [Obsolete("Renamed to Orchestrion")] Bgm4 = 16,
-        [Obsolete("Renamed to Instruments")] Perform = 17,
+        [Obsolete("Renamed to Music", true)] Bgm1 = 1,
+        [Obsolete("Renamed to SE", true)] Se1 = 2,
+        [Obsolete("Renamed to BG", true)] Env1 = 5,
+        [Obsolete("Renamed to Foot", true)] Se2 = 6,
+        [Obsolete("Renamed to PlacedNPC", true)] Se3 = 7,
+        [Obsolete("Renamed to TimeStretchBGM", true)] Bgm2 = 8,
+        [Obsolete("Renamed to Zingle", true)] Bgm3 = 9,
+        [Obsolete("Renamed to BGEnv", true)] Env2 = 11,
+        [Obsolete("Renamed to Walla", true)] Env3 = 12,
+        [Obsolete("Renamed to Orchestrion", true)] Bgm4 = 16,
+        [Obsolete("Renamed to Instruments", true)] Perform = 17,
     }
 }
 
